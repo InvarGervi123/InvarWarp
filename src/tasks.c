@@ -45,13 +45,22 @@ void tasks_refresh(Shell *shell)
         text_copy(task->title, control->szSwtitle, sizeof(task->title));
         task->can_minimize = query_state(desktop, task->window, &position);
         task->minimized = task->can_minimize && (position.fl & SWP_MINIMIZE);
+        task->program_type = control->bProgType;
     }
     DosFreeMem(block);
+    workspaces_sync(shell);
 }
 
 static BOOL current(HSWITCH entry, HWND window, PSWCNTRL control)
 {
     return WinQuerySwitchEntry(entry, control) == 0 && control->hwnd == window;
+}
+
+BOOL task_frame(Shell *shell, HSWITCH entry, HWND window, PSWP position)
+{
+    SWCNTRL control;
+    return current(entry, window, &control) &&
+           query_state(WinQueryDesktopWindow(shell->anchor, NULLHANDLE), window, position);
 }
 
 BOOL tasks_activate(const Task *task)
@@ -80,7 +89,7 @@ void tasks_toggle_desktop(Shell *shell)
     HSWITCH front = NULLHANDLE;
     int i;
 
-    if (shell->desktop_task_count) {
+    if (shell->desktop_task_count || shell->desktop_files || shell->desktop_settings) {
         /* Restore from back to front to preserve the switch-list order. */
         for (i = shell->desktop_task_count - 1; i >= 0; --i) {
             const DesktopWindow *window = &shell->desktop_tasks[i];
@@ -94,15 +103,27 @@ void tasks_toggle_desktop(Shell *shell)
                 front = window->entry;
         }
         shell->desktop_task_count = 0;
+        if (shell->desktop_files)
+            WinShowWindow(shell->files_frame, TRUE);
+        if (shell->desktop_settings)
+            WinShowWindow(shell->settings_frame, TRUE);
+        shell->desktop_files = shell->desktop_settings = FALSE;
         if (front)
             WinSwitchToProgram(front);
         return;
     }
 
     tasks_refresh(shell);
+    shell->desktop_files = WinIsWindowVisible(shell->files_frame);
+    shell->desktop_settings = WinIsWindowVisible(shell->settings_frame);
+    if (shell->desktop_files)
+        WinShowWindow(shell->files_frame, FALSE);
+    if (shell->desktop_settings)
+        WinShowWindow(shell->settings_frame, FALSE);
     for (i = 0; i < shell->task_count; ++i) {
         const Task *task = &shell->tasks[i];
-        if (task->can_minimize && !task->minimized && WinIsWindowVisible(task->window) &&
+        if (task->can_minimize && !task->minimized &&
+            (task->workspace < 0 || task->workspace == shell->workspace) && WinIsWindowVisible(task->window) &&
             WinQueryWindowPos(task->window, &position) && tasks_toggle_minimized(shell->anchor, task)) {
             DesktopWindow *window = &shell->desktop_tasks[shell->desktop_task_count++];
             window->entry = task->entry;
@@ -110,5 +131,8 @@ void tasks_toggle_desktop(Shell *shell)
             window->position = position;
         }
     }
-    apps_open_desktop();
+    if (shell->modern_desktop)
+        desktop_position(shell);
+    else
+        apps_open_desktop();
 }

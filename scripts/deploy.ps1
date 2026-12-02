@@ -44,11 +44,12 @@ $id = [guid]::NewGuid().ToString('N').Substring(0, 8)
 $image = Join-Path $out "invar-$stamp-$id.img"
 $stage = Join-Path $out 'media'
 New-Item -ItemType Directory -Path $stage -Force | Out-Null
-foreach ($name in 'INSTALL.CMD', 'INVAR.CFG') {
+$guestFiles = foreach ($name in 'INSTALL.CMD', 'INVAR.CFG', 'RECOVER.CMD') {
     $content = [IO.File]::ReadAllText((Join-Path $root "guest\$name")) -replace '\r?\n', "`r`n"
     [IO.File]::WriteAllText((Join-Path $stage $name), $content, [Text.Encoding]::ASCII)
+    Join-Path $stage $name
 }
-python (Join-Path $PSScriptRoot 'fat12.py') $image $exe (Join-Path $stage 'INSTALL.CMD') (Join-Path $stage 'INVAR.CFG')
+python (Join-Path $PSScriptRoot 'fat12.py') $image $exe @guestFiles
 if ($LASTEXITCODE -ne 0) { throw 'FAT12 media creation failed.' }
 
 Invoke-VBox storageattach $vm '--storagectl' Floppy '--port' 0 '--device' 0 '--type' fdd '--medium' $image

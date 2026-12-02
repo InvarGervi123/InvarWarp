@@ -1,5 +1,16 @@
 #include "theme.h"
 
+static const Palette dark = {0x111A42L, 0x242744L, 0x2B4059L, 0x484B6CL, 0x566581L,
+                             0xF4F7FBL, 0xB2BED0L, 0x8ADCCFL, 0x142C2AL};
+static const Palette light = {0xF0F4FFL, 0xD5DBFFL, 0xFFFFFFL, 0xD5DBFFL, 0x8093AAL,
+                              0x17244EL, 0x44546BL, 0x2B6D55L, 0xFFFFFFL};
+const Palette *theme_palette = &dark;
+
+void theme_select(BOOL active_light)
+{
+    theme_palette = active_light ? &light : &dark;
+}
+
 RECTL box(LONG x, LONG y, LONG width, LONG height)
 {
     RECTL rect;
@@ -49,6 +60,12 @@ void theme_round(HPS ps, RECTL rect, LONG radius, LONG color)
 void theme_text(HPS ps, RECTL rect, const char *text, LONG color, ULONG align)
 {
     WinDrawText(ps, -1, (PSZ)text, &rect, color, 0, DT_VCENTER | align);
+}
+
+void theme_chip(HPS ps, RECTL rect, const char *label, BOOL selected)
+{
+    theme_round(ps, rect, 8, selected ? COLOR_ACCENT : COLOR_SURFACE);
+    theme_text(ps, rect, label, selected ? COLOR_INK : COLOR_TEXT, DT_CENTER);
 }
 
 static void stroke(HPS ps, LONG x, LONG y, LONG dx, LONG dy, LONG color)
@@ -103,6 +120,11 @@ void theme_icon(HPS ps, Icon icon, LONG x, LONG y, LONG color)
         theme_round(ps, box(x, y + 4, 16, 11), 3, color);
         theme_fill(ps, box(x + 2, y + 6, 12, 7), COLOR_INK);
         theme_fill(ps, box(x + 5, y + 1, 6, 2), color);
+        break;
+    case ICON_BELL:
+        theme_round(ps, box(x + 4, y + 5, 8, 10), 4, color);
+        theme_fill(ps, box(x + 2, y + 4, 12, 2), color);
+        theme_fill(ps, box(x + 7, y + 1, 2, 2), color);
         break;
     }
 }
