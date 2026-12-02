@@ -17,8 +17,8 @@ Screenshots were captured from Presentation Manager in the Warp 4.52 development
 ## Desktop and applications
 
 - **Desktop.** An original wallpaper, a dock, and clock, storage and workspace widgets. Choose Classic under **Settings → Desktop surface** to see the original Workplace Shell desktop while keeping the InvarWarp tools available.
-- **Activities.** Type to filter the app grid by name or description. Use the arrows to navigate, Enter to launch and Page Up or Page Down to scroll. F1 opens Applications, F2 opens Windows and Esc closes the overview.
-- **Windows.** Select a card to switch to its session. F3 minimizes or restores eligible frames. Use **Left** and **Right**, or F5 and F6, to snap a native window. **Undo** or F7 restores its previous geometry. **Move** or F8 assigns it to the next of four workspaces. Workspace buttons or F9 and F10 change workspaces. The active workspace shows its own managed frames and shared sessions.
+- **Activities.** Type to filter the app grid by name or description. Use the arrows to navigate, Enter to launch and Page Up or Page Down to scroll. Choose the **Applications** or **Windows** tab to change views and press Esc to close the overview.
+- **Windows.** Select a card to switch to its session. F3 minimizes or restores eligible frames. Use **Left** and **Right**, or F5 and F6, to snap a native window. **Undo** or F7 restores its previous geometry. **Move** or F8 assigns it to the next of four workspaces. Select a workspace button or press F9 to cycle through them. The active workspace shows its own managed frames and shared sessions.
 - **Files.** Browse drives and folders, open files through native associations, create folders, rename items and copy individual files. Enter or double-click opens the selection. Ctrl+L edits the location, Ctrl+A clears the entry, F2 renames, F5 refreshes, Ctrl+N creates a folder and Ctrl+C or Ctrl+V copies or pastes within Files.
 - **Settings and notifications.** Choose light or dark appearance, switch the desktop surface, enable startup or open native System Setup and Drives. **Quick** opens Quick Settings and recent InvarWarp notifications. Do not disturb mutes the unread indicator while keeping history available. The appearance and desktop preferences persist in `INVAR.INI`.
 - **Show desktop.** Use **Desktop** on the bar to minimize eligible windows. **Restore** brings them back.
@@ -52,6 +52,7 @@ The build produces a native LX executable and a linker map in `out`. The packagi
 - InvarWarp uses Presentation Manager frames as an overlay. A maximized application can cover the panel. **Ctrl+Esc → InvarWarp** brings it forward through the native Window List.
 - The overview can capture one unobscured on-screen native window when opened directly. Other cards show schematic thumbnails. Warp's PM path does not supply composited images for obscured or minimized windows.
 - Workspaces and snapping cover eligible native PM frames. Legacy DOS and WIN-OS/2 sessions and frames without compatible controls remain shared. Workspaces are session-local.
+- On the tested Warp setup, PM intercepts F1 and F10 in the overview. Use the visible tabs and workspace controls or cycle workspaces with F9.
 - Files lists up to 256 entries in a folder. Copy covers one file at a time and keeps existing destinations. WPS can open associated documents behind Files. Use the window overview or OS/2 Window List to bring them forward. Recursive copy and trash are unavailable.
 - Notifications come from InvarWarp. System Settings combines InvarWarp controls with links that open IBM's native settings tools.
 - Tested on Warp 4.52 build 14.086_W4 in VirtualBox. Other Warp builds and physical systems remain unverified.

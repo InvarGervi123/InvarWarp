@@ -13,4 +13,6 @@ Tested with IBM OS/2 Warp 4.52 (14.086_W4), 640×480 Presentation Manager, in th
 | Startup and recovery | Enabled the WPS Startup object, exited InvarWarp, shut down from WPS and rebooted. InvarWarp started without being launched manually. Ran RECOVER.CMD, saw the original Workplace Shell desktop again, and verified Startup was Off after a manual launch. |
 | Compatibility | Observed native PM, windowed OS/2 and WIN-OS/2 sessions with the beta present. WPS remained active through startup and recovery. |
 
+The tested guest accepted F9 to cycle through all four workspaces. PM intercepted F1 and F10, so use the on-screen tabs and workspace controls for those actions.
+
 The release package uses the verified executable, the Apache license and project guest files. The companion development script keeps its temporary FAT12 images outside version control.
