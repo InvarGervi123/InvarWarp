@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+guest/*.CMD text eol=crlf
+guest/*.CFG text eol=crlf
