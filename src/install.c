@@ -21,7 +21,7 @@ static HWND find_panel(void)
     return panel;
 }
 
-static APIRET stop_installed_shell(void)
+APIRET stop_installed_shell(void)
 {
     HMTX instance = NULLHANDLE;
     HWND panel;
@@ -73,6 +73,8 @@ int install_from_media(const char *source, const char *config)
     char directory[] = "C:\\INVARW";
     char target[] = "C:\\INVARW\\INVAR.EXE";
     char target_config[] = "C:\\INVARW\\INVAR.CFG";
+    char target_recovery[] = "C:\\INVARW\\RECOVER.CMD";
+    char media_recovery[CCHMAXPATH];
     char staging[] = "C:\\INVARW\\INVAR.NEW";
     char backup[] = "C:\\INVARW\\INVAR.BAK";
     ULONG boot_drive;
@@ -82,7 +84,7 @@ int install_from_media(const char *source, const char *config)
     PROGDETAILS details;
     const char *step = "find the OS/2 boot drive";
     char message[120];
-    char *end;
+    char *end, *p, *leaf = NULL;
 
     result = DosQuerySysInfo(QSV_BOOT_DRIVE, QSV_BOOT_DRIVE, &boot_drive, sizeof(boot_drive));
     if (result)
@@ -91,7 +93,8 @@ int install_from_media(const char *source, const char *config)
         result = ERROR_INVALID_DRIVE;
         goto error;
     }
-    directory[0] = target[0] = target_config[0] = staging[0] = backup[0] = (char)('A' + boot_drive - 1);
+    directory[0] = target[0] = target_config[0] = target_recovery[0] =
+        staging[0] = backup[0] = (char)('A' + boot_drive - 1);
     if (!source[0] || text_equal_folded(source, target)) {
         WinMessageBox(HWND_DESKTOP, HWND_DESKTOP, "Run INSTALL.CMD from the InvarWarp floppy.",
                       "InvarWarp Setup", 0, MB_OK | MB_WARNING);
@@ -117,6 +120,18 @@ int install_from_media(const char *source, const char *config)
         result = DosCopy(config, target_config, 0);
     if (result)
         goto unlock;
+
+    text_copy(media_recovery, config, sizeof(media_recovery));
+    for (p = media_recovery; *p; ++p)
+        if (*p == '\\')
+            leaf = p + 1;
+    if (leaf && (size_t)(leaf - media_recovery) + sizeof("RECOVER.CMD") <= sizeof(media_recovery)) {
+        text_copy(leaf, "RECOVER.CMD", sizeof(media_recovery) - (leaf - media_recovery));
+        step = "copy the recovery command";
+        result = DosCopy(media_recovery, target_recovery, DCPY_EXISTING);
+        if (result && result != ERROR_FILE_NOT_FOUND)
+            goto unlock;
+    }
 
     step = "stage the executable";
     result = DosCopy(source, staging, DCPY_EXISTING);

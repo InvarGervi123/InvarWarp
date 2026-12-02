@@ -1,7 +1,7 @@
 #include "warp.h"
 #include "text.h"
 
-static BOOL open_object(const char *id)
+BOOL apps_open_object(const char *id)
 {
     HOBJECT object = WinQueryObject(id);
     return object && WinOpenObject(object, OPEN_DEFAULT, TRUE);
@@ -9,7 +9,7 @@ static BOOL open_object(const char *id)
 
 BOOL apps_open_desktop(void)
 {
-    return open_object("<WP_DESKTOP>");
+    return apps_open_object("<WP_DESKTOP>");
 }
 
 static void add_app(Shell *shell, const char *title, const char *detail,
@@ -27,6 +27,7 @@ static void add_app(Shell *shell, const char *title, const char *detail,
     text_copy(app->target, target, sizeof(app->target));
     app->icon = icon;
     app->program_type = type;
+    app->action = APP_EXTERNAL;
 }
 
 static void add_config_line(Shell *shell, char *line)
@@ -98,6 +99,10 @@ void apps_load(Shell *shell, const char *config)
         boot_drive >= 1 && boot_drive <= 26)
         editor[0] = (char)('A' + boot_drive - 1);
 
+    add_app(shell, "Files", "Browse folders, drives and documents", "<INVARWARP_FILES>", ICON_FOLDER, PROG_DEFAULT);
+    shell->apps[shell->app_count - 1].action = APP_FILES;
+    add_app(shell, "Settings", "Appearance, startup and system tools", "<INVARWARP_SETTINGS>", ICON_SETTINGS, PROG_DEFAULT);
+    shell->apps[shell->app_count - 1].action = APP_SETTINGS;
     add_app(shell, "Text Editor", "Write and edit plain text", editor, ICON_EDITOR, PROG_PM);
     add_app(shell, "OS/2 Command Prompt", "Open a windowed command session", "<WP_OS2WIN>", ICON_TERMINAL, PROG_DEFAULT);
     add_app(shell, "Drives", "Browse disks and folders", "<WP_DRIVES>", ICON_FOLDER, PROG_DEFAULT);
@@ -115,7 +120,7 @@ BOOL apps_launch(const App *app)
 {
     PROGDETAILS details;
     if (app->target[0] == '<')
-        return open_object(app->target);
+        return apps_open_object(app->target);
 
     bytes_zero(&details, sizeof(details));
     details.Length = sizeof(details);
@@ -123,5 +128,32 @@ BOOL apps_launch(const App *app)
     details.progt.fbVisible = SHE_VISIBLE;
     details.pszTitle = (PSZ)app->title;
     details.pszExecutable = (PSZ)app->target;
+    return WinStartApp(NULLHANDLE, &details, NULL, NULL, 0) != NULLHANDLE;
+}
+
+BOOL app_activate(Shell *shell, const App *app)
+{
+    if (app->action == APP_FILES)
+        files_show(shell);
+    else if (app->action == APP_SETTINGS)
+        settings_show(shell, FALSE);
+    else
+        return apps_launch(app);
+    return TRUE;
+}
+
+BOOL apps_open_path(const char *path)
+{
+    size_t length = text_length(path);
+    PROGDETAILS details;
+    if (apps_open_object(path))
+        return TRUE;
+    if (length < 5 || !text_equal_folded(path + length - 4, ".exe"))
+        return FALSE;
+    bytes_zero(&details, sizeof(details));
+    details.Length = sizeof(details);
+    details.progt.progc = PROG_DEFAULT;
+    details.progt.fbVisible = SHE_VISIBLE;
+    details.pszExecutable = (PSZ)path;
     return WinStartApp(NULLHANDLE, &details, NULL, NULL, 0) != NULLHANDLE;
 }

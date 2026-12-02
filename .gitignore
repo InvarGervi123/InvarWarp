@@ -6,6 +6,7 @@ __pycache__/
 *.obj
 *.map
 *.err
+*.ini
 *.exe
 *.dll
 *.sys

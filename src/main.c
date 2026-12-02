@@ -30,6 +30,7 @@ static int run_shell(void)
     HMQ queue;
     QMSG message;
     HMTX instance;
+    APIRET instance_error;
     int status = 1;
     char executable[CCHMAXPATH] = "";
     char config[CCHMAXPATH];
@@ -65,28 +66,53 @@ static int run_shell(void)
         status = install_from_media(executable, config);
         goto finish;
     }
-    if (DosCreateMutexSem(INSTANCE_SEM, &instance, 0, FALSE) != 0) {
-        WinMessageBox(HWND_DESKTOP, HWND_DESKTOP, "InvarWarp is already running or its instance lock is unavailable.",
-                      "InvarWarp", 0, MB_OK | MB_WARNING);
+    if (text_equal_folded(argument, "/recover")) {
+        status = startup_recover();
         goto finish;
     }
+    instance_error = DosCreateMutexSem(INSTANCE_SEM, &instance, 0, FALSE);
+    if (instance_error) {
+        if (instance_error == ERROR_DUPLICATE_NAME)
+            status = 0;
+        else
+            WinMessageBox(HWND_DESKTOP, HWND_DESKTOP, "The InvarWarp instance lock is unavailable.",
+                          "InvarWarp", 0, MB_OK | MB_WARNING);
+        goto finish;
+    }
+    DosError(FERR_DISABLEHARDERR);
+    text_copy(shell.executable, executable, sizeof(shell.executable));
+    preferences_open(&shell);
     apps_load(&shell, argument[0] ? argument : config);
-    if (!panel_create(&shell) || !overview_create(&shell)) {
+    if (!panel_create(&shell) || !overview_create(&shell) || !desktop_create(&shell) ||
+        !files_create(&shell) || !settings_create(&shell)) {
         WinMessageBox(HWND_DESKTOP, HWND_DESKTOP, "Could not create the Presentation Manager windows.",
                       "InvarWarp", 0, MB_OK | MB_ERROR);
         goto cleanup;
     }
 
+    desktop_position(&shell);
     panel_position(&shell, SWP_SHOW | SWP_ZORDER);
     while (WinGetMsg(shell.anchor, &message, NULLHANDLE, 0, 0))
         WinDispatchMsg(shell.anchor, &message);
     status = 0;
 
 cleanup:
+    if (shell.desktop_task_count || shell.desktop_files || shell.desktop_settings)
+        tasks_toggle_desktop(&shell);
+    workspace_release(&shell);
+    preview_clear(&shell);
+    if (shell.settings_frame)
+        WinDestroyWindow(shell.settings_frame);
+    if (shell.files_frame)
+        WinDestroyWindow(shell.files_frame);
+    if (shell.desktop_frame)
+        WinDestroyWindow(shell.desktop_frame);
     if (shell.overview_frame)
         WinDestroyWindow(shell.overview_frame);
     if (shell.panel_frame)
         WinDestroyWindow(shell.panel_frame);
+    if (shell.profile)
+        PrfCloseProfile(shell.profile);
     DosCloseMutexSem(instance);
 finish:
     WinDestroyMsgQueue(queue);

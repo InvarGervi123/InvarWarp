@@ -1,0 +1,21 @@
+InvarWarp 0.2 for IBM OS/2 Warp 4.5
+
+1. Extract this ZIP to a writable guest directory such as C:\INVARW.
+2. Open a windowed OS/2 command prompt and change to that directory.
+3. Run START /PM INVAR.EXE.
+4. Open Settings from the dock to choose a theme or enable Start with OS/2.
+
+Keep INVAR.CFG from your previous installation to retain custom launchers.
+The shell saves its appearance and desktop preferences in INVAR.INI.
+For an update, exit InvarWarp before replacing a running INVAR.EXE.
+
+Recovery
+
+Right-click the top bar and choose Exit InvarWarp to return to Workplace
+Shell for the current session. To remove automatic startup and exit, run
+RECOVER.CMD from the directory containing INVAR.EXE. You can also delete
+the InvarWarp program object from the Workplace Shell Startup folder.
+
+If an application covers the top bar, press Ctrl+Esc and select InvarWarp.
+This distribution contains project files and relies on the installed
+IBM OS/2 system libraries.

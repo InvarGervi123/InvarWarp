@@ -2,3 +2,4 @@
 *.png binary
 guest/*.CMD text eol=crlf
 guest/*.CFG text eol=crlf
+guest/*.TXT text eol=crlf

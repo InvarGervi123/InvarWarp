@@ -23,7 +23,8 @@ try {
     $env:EDPATH = "$Watcom\eddat"
     $env:PATH = "$bin;$oldPath"
 
-    $objects = foreach ($module in 'main', 'panel', 'overview', 'theme', 'apps', 'tasks', 'install', 'text') {
+    $objects = foreach ($module in 'main', 'desktop', 'panel', 'overview', 'files', 'settings', 'preferences',
+                                   'theme', 'apps', 'tasks', 'workspace', 'preview', 'install', 'text') {
         $source = Join-Path $root "src\$module.c"
         & (Join-Path $bin 'wcc386.exe') -zq -bt=os2 -3r -wx -we -os -s "-fo=$module.obj" $source | Out-Host
         if ($LASTEXITCODE -ne 0) { throw "Compilation failed for $module.c." }

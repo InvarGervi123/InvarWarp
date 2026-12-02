@@ -1,13 +1,15 @@
 #include "theme.h"
 #include "text.h"
 
-enum { BUTTON_APPS, BUTTON_TASKS, BUTTON_DESKTOP, BUTTON_COUNT, EXIT_COMMAND = 100 };
+enum { BUTTON_APPS, BUTTON_TASKS, BUTTON_FILES, BUTTON_QUICK, BUTTON_DESKTOP, BUTTON_COUNT, EXIT_COMMAND = 100 };
 
 static RECTL button(Shell *shell, int index)
 {
     switch (index) {
     case BUTTON_APPS: return box(12, 5, 93, 26);
     case BUTTON_TASKS: return box(110, 5, 83, 26);
+    case BUTTON_FILES: return box(198, 5, 65, 26);
+    case BUTTON_QUICK: return box(shell->width - 182, 5, 81, 26);
     default: return box(shell->width - 94, 5, 82, 26);
     }
 }
@@ -17,8 +19,8 @@ static void panel_draw(Shell *shell)
     static const char *const weekdays[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
     static const char *const months[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
                                         "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
-    static const char *const labels[] = {"Applications", "Windows", "Desktop"};
-    static const Icon icons[] = {ICON_APPS, ICON_TASKS, ICON_DESKTOP};
+    static const char *const labels[] = {"Activities", "Windows", "Files", "Quick", "Desktop"};
+    static const Icon icons[] = {ICON_APPS, ICON_TASKS, ICON_FOLDER, ICON_BELL, ICON_DESKTOP};
     BOOL overview_open = WinIsWindowVisible(shell->overview_frame);
     BOOL active = WinQueryActiveWindow(HWND_DESKTOP) == shell->panel_frame;
     DATETIME now;
@@ -44,13 +46,13 @@ static void panel_draw(Shell *shell)
         text_decimal(end, now.minutes, 2);
         shell->clock_minute = (unsigned long)now.hours * 60 + now.minutes;
     }
-    theme_text(ps, box(193, 1, shell->width - 386, PANEL_HEIGHT - 1), clock, COLOR_TEXT, DT_CENTER);
+    theme_text(ps, box(shell->width / 2 - 56, 1, 112, PANEL_HEIGHT - 1), clock, COLOR_TEXT, DT_CENTER);
 
     for (i = 0; i < BUTTON_COUNT; ++i) {
         RECTL rect = button(shell, i);
         BOOL selected = overview_open && ((i == BUTTON_APPS && shell->view == VIEW_APPS) ||
                                           (i == BUTTON_TASKS && shell->view == VIEW_TASKS));
-        if (i == BUTTON_DESKTOP && shell->desktop_task_count)
+        if (i == BUTTON_DESKTOP && (shell->desktop_task_count || shell->desktop_files || shell->desktop_settings))
             selected = TRUE;
         if (selected || (active && shell->panel_focus == i))
             theme_round(ps, rect, 9, COLOR_HOVER);
@@ -58,6 +60,8 @@ static void panel_draw(Shell *shell)
         rect.xLeft += 29;
         theme_text(ps, rect, i == BUTTON_DESKTOP && selected ? "Restore" : labels[i],
                    selected ? COLOR_ACCENT : COLOR_TEXT, DT_LEFT);
+        if (i == BUTTON_QUICK && !shell->quiet && notify_unread(shell))
+            theme_round(ps, box(rect.xRight - 16, 15, 7, 7), 5, COLOR_ACCENT);
     }
     WinEndPaint(ps);
 }
@@ -81,6 +85,7 @@ static void panel_tick(Shell *shell)
         shell->height = height;
         panel_position(shell, 0);
         overview_position(shell, 0);
+        desktop_position(shell);
         WinInvalidateRect(shell->overview, NULL, FALSE);
         WinInvalidateRect(shell->panel, NULL, FALSE);
     }
@@ -90,8 +95,12 @@ static void panel_tick(Shell *shell)
          position.y + position.cy <= shell->height - PANEL_HEIGHT || active == shell->panel_frame))
         WinSetWindowPos(shell->panel_frame, HWND_TOP, 0, 0, 0, 0, SWP_ZORDER);
 
-    if (DosGetDateTime(&now) == 0 && shell->clock_minute != (unsigned long)now.hours * 60 + now.minutes)
+    if (DosGetDateTime(&now) == 0 && shell->clock_minute != (unsigned long)now.hours * 60 + now.minutes) {
         WinInvalidateRect(shell->panel, NULL, FALSE);
+        if (shell->desktop)
+            WinInvalidateRect(shell->desktop, NULL, FALSE);
+    }
+    workspace_follow_focus(shell);
 }
 
 static void panel_action(Shell *shell, int item)
@@ -101,6 +110,12 @@ static void panel_action(Shell *shell, int item)
         overview_hide(shell);
         tasks_toggle_desktop(shell);
         WinInvalidateRect(shell->panel, NULL, FALSE);
+    } else if (item == BUTTON_FILES) {
+        overview_hide(shell);
+        files_show(shell);
+    } else if (item == BUTTON_QUICK) {
+        overview_hide(shell);
+        settings_show(shell, TRUE);
     } else if (WinIsWindowVisible(shell->overview_frame) && shell->view == (View)item) {
         overview_hide(shell);
     } else {
@@ -182,8 +197,6 @@ static MRESULT EXPENTRY panel_proc(HWND window, ULONG message, MPARAM mp1, MPARA
         WinInvalidateRect(window, NULL, FALSE);
         break;
     case WM_CLOSE:
-        if (shell->desktop_task_count)
-            tasks_toggle_desktop(shell);
         WinPostMsg(window, WM_QUIT, 0, 0);
         return 0;
     case WM_DESTROY:
